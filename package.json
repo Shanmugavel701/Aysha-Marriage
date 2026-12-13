@@ -1,0 +1,15 @@
+{
+  "name": "aysha-marriage-invitation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Royal Purple Muslim Nikah Wedding Invitation for Aysha.M & Syed Shahul.S.A",
+  "scripts": {
+    "dev": "serve .",
+    "deploy": "vercel",
+    "deploy:prod": "vercel --prod"
+  },
+  "devDependencies": {
+    "serve": "^14.2.8",
+    "vercel": "^69.1.0"
+  }
+}
