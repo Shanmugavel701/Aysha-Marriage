@@ -143,8 +143,40 @@ body.in .hero-couple{opacity:1;transform:translate(-50%,0)}
 #audioBtn:hover{transform:scale(1.1);background:#fff;border-color:#b88a2e;box-shadow:0 6px 18px rgba(184,138,46,0.35)}
 #audioBtn:active{transform:scale(0.95)}
 #audioBtn svg{width:14px;height:14px;display:block}
+
+/* Ambient Rose Petals & Flying Butterflies */
+#fxLayer{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden}
+.petal{position:absolute;top:-40px;will-change:transform,opacity;pointer-events:none;animation:petal-fall var(--dur,12s) linear var(--del,0s) infinite}
+.petal-inner{display:block;width:100%;height:100%;animation:petal-sway var(--sdur,4s) ease-in-out var(--sdel,0s) infinite alternate}
+@keyframes petal-fall{
+  0%{transform:translate3d(0,-40px,0);opacity:0}
+  8%{opacity:var(--op,0.82)}
+  88%{opacity:var(--op,0.82)}
+  100%{transform:translate3d(var(--drift,40px),calc(100vh + 60px),0);opacity:0}
+}
+@keyframes petal-sway{
+  0%{transform:translateX(calc(var(--sway,26px) * -1)) rotateX(0deg) rotateY(0deg) rotateZ(0deg)}
+  50%{transform:translateX(0) rotateX(130deg) rotateY(70deg) rotateZ(140deg)}
+  100%{transform:translateX(var(--sway,26px)) rotateX(260deg) rotateY(180deg) rotateZ(290deg)}
+}
+.petal-burst{animation:petal-burst-fall var(--dur,5.5s) cubic-bezier(.15,.6,.35,1) forwards}
+@keyframes petal-burst-fall{
+  0%{transform:translate3d(0,0,0) scale(.6);opacity:0}
+  12%{opacity:0.95}
+  80%{opacity:0.85}
+  100%{transform:translate3d(var(--bx,60px),var(--by,95vh),0) scale(1);opacity:0}
+}
+.bfly{position:absolute;will-change:transform,opacity;pointer-events:none;perspective:260px;filter:drop-shadow(0 4px 10px rgba(42,12,66,0.28))}
+.bfly-body{width:100%;height:100%;transform-style:preserve-3d;animation:bfly-bob 1.8s ease-in-out infinite alternate}
+.bfly-wl{transform-box:fill-box;transform-origin:right center;animation:flap-l var(--fspd,.34s) ease-in-out infinite alternate}
+.bfly-wr{transform-box:fill-box;transform-origin:left center;animation:flap-r var(--fspd,.34s) ease-in-out infinite alternate}
+@keyframes bfly-bob{0%{transform:translateY(-4px) rotateZ(-4deg)}100%{transform:translateY(5px) rotateZ(4deg)}}
+@keyframes flap-l{0%{transform:rotateY(10deg)}100%{transform:rotateY(72deg)}}
+@keyframes flap-r{0%{transform:rotateY(-10deg)}100%{transform:rotateY(-72deg)}}
+@media (prefers-reduced-motion:reduce){#fxLayer{display:none}}
 </style></head>
 <body class="lock">
+<div id="fxLayer" aria-hidden="true"></div>
 <audio id="bgMusic" src="music.mp3" preload="auto" loop></audio>
 <button id="audioBtn" aria-label="Toggle audio" title="Mute / Unmute">
   <svg class="audio-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -364,6 +396,7 @@ body.in .hero-couple{opacity:1;transform:translate(-50%,0)}
     setTimeout(function() {
       void document.body.offsetWidth;
       document.body.classList.add("in");
+      if (typeof window.__bloomPetals === "function") window.__bloomPetals();
       setTimeout(function() {
         document.body.classList.add("done");
         document.body.classList.remove("lock");
@@ -462,6 +495,152 @@ body.in .hero-couple{opacity:1;transform:translate(-50%,0)}
   modal.addEventListener("click", function(e) { if (e.target === modal) modal.classList.remove("open"); });
 
   renderGallery();
+
+  /* Rose Petals & Flying Butterflies */
+  var fxLayer = document.getElementById("fxLayer");
+  if (fxLayer && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    var petalPalettes = [
+      ["#f3e4ff", "#c794eb"],
+      ["#fff9f2", "#ebd3f7"],
+      ["#c084e8", "#7533a8"],
+      ["#ffeeb8", "#d4a442"],
+      ["#e7cbfa", "#9c57cf"]
+    ];
+    var petalPaths = [
+      "M16,2 C23,4 28,12 26,20 C24,27 17,30 14,29 C9,28 4,21 6,13 C8,6 11,1 16,2 Z",
+      "M15,2 C22,3 27,10 25,19 C23,26 16,30 12,27 C7,23 5,15 8,8 C10,3 12,2 15,2 Z",
+      "M16,3 C24,5 28,14 24,22 C21,28 14,29 10,25 C6,20 6,11 10,6 C12,3 14,2 16,3 Z"
+    ];
+
+    function makePetalSVG(idx) {
+      var pal = petalPalettes[idx % petalPalettes.length];
+      var d = petalPaths[idx % petalPaths.length];
+      var gid = "pg" + idx + "_" + Math.floor(Math.random() * 9999);
+      return '<svg viewBox="0 0 32 32" width="100%" height="100%"><defs><linearGradient id="' + gid + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="' + pal[0] + '"/><stop offset="100%" stop-color="' + pal[1] + '"/></linearGradient></defs><path d="' + d + '" fill="url(#' + gid + ')" opacity="0.92"/></svg>';
+    }
+
+    function spawnAmbientPetals(count) {
+      for (var i = 0; i < count; i++) {
+        var p = document.createElement("div");
+        p.className = "petal";
+        var sz = 13 + Math.random() * 11;
+        p.style.width = sz + "px";
+        p.style.height = sz + "px";
+        p.style.left = (Math.random() * 100) + "vw";
+        p.style.setProperty("--dur", (10 + Math.random() * 7).toFixed(2) + "s");
+        p.style.setProperty("--del", (-Math.random() * 14).toFixed(2) + "s");
+        p.style.setProperty("--sdur", (3.2 + Math.random() * 2.4).toFixed(2) + "s");
+        p.style.setProperty("--sdel", (-Math.random() * 3).toFixed(2) + "s");
+        p.style.setProperty("--sway", (18 + Math.random() * 28).toFixed(0) + "px");
+        p.style.setProperty("--drift", ((Math.random() - 0.5) * 90).toFixed(0) + "px");
+        p.style.setProperty("--op", (0.55 + Math.random() * 0.3).toFixed(2));
+        var inner = document.createElement("span");
+        inner.className = "petal-inner";
+        inner.innerHTML = makePetalSVG(i);
+        p.appendChild(inner);
+        fxLayer.appendChild(p);
+      }
+    }
+    spawnAmbientPetals(16);
+
+    window.__bloomPetals = function() {
+      for (var i = 0; i < 16; i++) {
+        (function(k) {
+          var p = document.createElement("div");
+          p.className = "petal petal-burst";
+          var sz = 14 + Math.random() * 12;
+          p.style.width = sz + "px";
+          p.style.height = sz + "px";
+          p.style.left = (25 + Math.random() * 50) + "vw";
+          p.style.top = (18 + Math.random() * 36) + "vh";
+          p.style.setProperty("--dur", (4.2 + Math.random() * 2.8).toFixed(2) + "s");
+          p.style.setProperty("--bx", ((Math.random() - 0.5) * 260).toFixed(0) + "px");
+          p.style.setProperty("--by", (55 + Math.random() * 45).toFixed(0) + "vh");
+          p.style.setProperty("--sdur", (2.6 + Math.random() * 1.8).toFixed(2) + "s");
+          p.style.setProperty("--sway", (22 + Math.random() * 24).toFixed(0) + "px");
+          var inner = document.createElement("span");
+          inner.className = "petal-inner";
+          inner.innerHTML = makePetalSVG(k + 20);
+          p.appendChild(inner);
+          fxLayer.appendChild(p);
+          setTimeout(function() { if (p.parentNode) p.parentNode.removeChild(p); }, 7500);
+        })(i);
+      }
+    };
+
+    /* Flying Butterflies with smooth curved paths */
+    var bflyColors = [
+      { w1: "#b97be8", w2: "#f6dd8f", edge: "#4a176b" },
+      { w1: "#f7e097", w2: "#e8bffc", edge: "#7b43a8" },
+      { w1: "#d5a6f7", w2: "#fff2be", edge: "#5c2085" },
+      { w1: "#f0c965", w2: "#d89ef8", edge: "#431861" }
+    ];
+    function makeButterflySVG(c, uid) {
+      return '<svg viewBox="0 0 64 56" width="100%" height="100%">' +
+        '<defs>' +
+          '<radialGradient id="bw' + uid + '" cx="40%" cy="40%" r="70%"><stop offset="0%" stop-color="' + c.w2 + '"/><stop offset="65%" stop-color="' + c.w1 + '"/><stop offset="100%" stop-color="' + c.edge + '"/></radialGradient>' +
+        '</defs>' +
+        '<g class="bfly-wl">' +
+          '<path d="M31,26 C22,6 4,4 5,19 C6,28 17,31 28,29 Z" fill="url(#bw' + uid + ')" stroke="#f6dd8f" stroke-width="0.9" opacity="0.92"/>' +
+          '<path d="M30,29 C19,31 10,41 15,49 C20,55 29,46 31,34 Z" fill="url(#bw' + uid + ')" stroke="#f6dd8f" stroke-width="0.8" opacity="0.88"/>' +
+          '<circle cx="15" cy="17" r="2.1" fill="#fff6d4" opacity="0.8"/>' +
+        '</g>' +
+        '<g class="bfly-wr">' +
+          '<path d="M33,26 C42,6 60,4 59,19 C58,28 47,31 36,29 Z" fill="url(#bw' + uid + ')" stroke="#f6dd8f" stroke-width="0.9" opacity="0.92"/>' +
+          '<path d="M34,29 C45,31 54,41 49,49 C44,55 35,46 33,34 Z" fill="url(#bw' + uid + ')" stroke="#f6dd8f" stroke-width="0.8" opacity="0.88"/>' +
+          '<circle cx="49" cy="17" r="2.1" fill="#fff6d4" opacity="0.8"/>' +
+        '</g>' +
+        '<rect x="30.8" y="18" width="2.4" height="19" rx="1.2" fill="#3a1057"/>' +
+        '<path d="M31.5,19 Q27,12 24,11 M32.5,19 Q37,12 40,11" stroke="#f6dd8f" stroke-width="1" fill="none" stroke-linecap="round"/>' +
+      '</svg>';
+    }
+
+    var bflies = [];
+    for (var b = 0; b < 4; b++) {
+      var el = document.createElement("div");
+      el.className = "bfly";
+      var bsz = 30 + (b % 2) * 8;
+      el.style.width = bsz + "px";
+      el.style.height = (bsz * 0.88) + "px";
+      el.style.setProperty("--fspd", (0.28 + b * 0.04) + "s");
+      el.innerHTML = '<div class="bfly-body">' + makeButterflySVG(bflyColors[b % bflyColors.length], b) + '</div>';
+      fxLayer.appendChild(el);
+      var dir = b % 2 === 0 ? 1 : -1;
+      bflies.push({
+        el: el,
+        dir: dir,
+        x: dir === 1 ? -10 - b * 22 : 110 + b * 22,
+        yBase: 16 + b * 20,
+        speed: 0.032 + b * 0.006,
+        amp: 6 + (b % 3) * 3,
+        freq: 0.055 + b * 0.012,
+        phase: b * 1.7
+      });
+    }
+
+    var lastT = performance.now();
+    function flyStep(now) {
+      var dt = Math.min(48, now - lastT) / 16.67;
+      lastT = now;
+      var vw = window.innerWidth;
+      var vh = window.innerHeight;
+      for (var i = 0; i < bflies.length; i++) {
+        var bf = bflies[i];
+        bf.x += bf.dir * bf.speed * dt * 2.1;
+        if (bf.dir === 1 && bf.x > 112) { bf.x = -12; bf.yBase = 14 + Math.random() * 68; }
+        if (bf.dir === -1 && bf.x < -12) { bf.x = 112; bf.yBase = 14 + Math.random() * 68; }
+        var py = bf.yBase + Math.sin(bf.x * bf.freq + bf.phase) * bf.amp;
+        var dyPx = Math.cos(bf.x * bf.freq + bf.phase) * bf.amp * bf.freq * bf.dir * (vh / 100);
+        var dxPx = bf.dir * (vw / 100);
+        var ang = Math.atan2(dyPx, dxPx) * (180 / Math.PI) + 90;
+        var px = (bf.x / 100) * vw;
+        var yy = (py / 100) * vh;
+        bf.el.style.transform = "translate3d(" + px.toFixed(1) + "px," + yy.toFixed(1) + "px,0) rotate(" + ang.toFixed(1) + "deg)";
+      }
+      requestAnimationFrame(flyStep);
+    }
+    requestAnimationFrame(flyStep);
+  }
 })();
 </script>
 </body></html>
